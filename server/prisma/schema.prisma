@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// 用戶模型
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  nickname  String?
+  avatar    String?  // 頭像路徑
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 關聯
+  savings      Saving[]
+  expenses     Expense[]
+  categories   Category[]
+  reportConfig ReportConfig?
+}
+
+// 報表設定
+model ReportConfig {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enabled   Boolean  @default(true)
+  sendTime  String   @default("08:00") // 發送時間 HH:mm
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 分類模型
+model Category {
+  id        String    @id @default(cuid())
+  name      String
+  type      String    // 'income' | 'expense' | 'saving'
+  icon      String?
+  color     String?
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+  
+  expenses  Expense[]
+  savings   Saving[]
+
+  @@unique([userId, name, type])
+}
+
+// 儲蓄模型
+model Saving {
+  id          String    @id @default(cuid())
+  amount      Float
+  description String?
+  date        DateTime  @default(now())
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// 支出模型
+model Expense {
+  id          String    @id @default(cuid())
+  amount      Float
+  description String?
+  date        DateTime  @default(now())
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
